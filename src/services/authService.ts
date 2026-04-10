@@ -4,6 +4,11 @@ import { logger } from '../config'
 export interface AuthUser {
   id: string
   email: string | null
+  /** Nombre proveniente del proveedor de autenticación (Google) o del login guest inicial */
+  authName: string
+  /** Avatar proveniente del proveedor de autenticación (Google) o del login guest inicial */
+  authAvatar: string
+  /** Nombre artístico/visible dentro del app (editable, por defecto igual a authName) */
   name: string
   avatar: string
   provider: 'google' | 'guest'
@@ -35,7 +40,7 @@ class AuthService {
     })
     
     // Intentar obtener el nombre en este orden de prioridad
-    const name = metadata.name || 
+    const authName = metadata.name || 
                  metadata.full_name || 
                  metadata.given_name || 
                  oauthUser.email?.split('@')[0] || 
@@ -43,7 +48,7 @@ class AuthService {
     
     // Intentar obtener el avatar en este orden de prioridad
     // Google generalmente usa 'avatar_url' o 'picture'
-    const avatar = metadata.avatar_url || 
+    const authAvatar = metadata.avatar_url || 
                    metadata.picture || 
                    metadata.photo ||
                    (oauthUser.identities && oauthUser.identities[0]?.identity_data?.avatar_url) ||
@@ -51,18 +56,43 @@ class AuthService {
                    'https://cdn.quasar.dev/img/avatar.png'
     
     logger.info('👤 Datos extraídos de Google:', {
-      name,
+      name: authName,
       email: oauthUser.email,
-      avatar,
-      hasCustomAvatar: !avatar.includes('quasar.dev'),
+      avatar: authAvatar,
+      hasCustomAvatar: !authAvatar.includes('quasar.dev'),
       metadata: metadata
     })
+
+    // Mantener nombre artístico si el usuario ya lo personalizó anteriormente.
+    // Nota: authService a veces sobreescribe localStorage al refrescar sesión OAuth.
+    // Aquí preservamos el nombre artístico almacenado.
+    let stageName = authName
+    let stageAvatar = authAvatar
+    try {
+      const existingRaw = localStorage.getItem('karaqr-user')
+      if (existingRaw) {
+        const existing = JSON.parse(existingRaw)
+        const existingId = existing?.id
+        const existingStageName = (existing?.name || existing?.artistName || '').toString().trim()
+        const existingStageAvatar = (existing?.avatar || '').toString().trim()
+        if (existingId && existingId === oauthUser.id && existingStageName) {
+          stageName = existingStageName
+        }
+        if (existingId && existingId === oauthUser.id && existingStageAvatar) {
+          stageAvatar = existingStageAvatar
+        }
+      }
+    } catch {
+      // Ignorar: si el storage está corrupto, se reescribe con datos válidos.
+    }
     
     return {
       id: oauthUser.id,
       email: oauthUser.email || null,
-      name: name,
-      avatar: avatar,
+      authName: authName,
+      authAvatar: authAvatar,
+      name: stageName,
+      avatar: stageAvatar,
       provider: 'google',
       isAuthenticated: true
     }
@@ -101,6 +131,8 @@ class AuthService {
       const guestUser: AuthUser = {
         id: `guest_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
         email: null,
+        authName: name.trim(),
+        authAvatar: avatar,
         name: name.trim(),
         avatar,
         provider: 'guest',

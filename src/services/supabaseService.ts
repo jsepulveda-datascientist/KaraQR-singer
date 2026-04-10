@@ -258,6 +258,39 @@ export class SupabaseService {
       throw error
     }
   }
+
+  // ==================== TENANT SETTINGS ====================
+
+  /**
+   * Obtener si la cola está abierta/cerrada para envío de temas.
+   *
+   * Lee `tenants.queue_open` (boolean) desde Supabase.
+   * - Devuelve `true`/`false` según el valor persistido.
+   * - Si el tenant no existe o hay error de consulta, lanza error.
+   */
+  async getTenantQueueOpen(tenantId: string): Promise<boolean> {
+    if (!tenantId?.trim()) {
+      throw new Error('Tenant inválido')
+    }
+
+    const { data, error } = await this.client
+      .from('tenants')
+      .select('queue_open')
+      .eq('id', tenantId.trim())
+      .single()
+
+    if (error) {
+      logger.error('Error al obtener queue_open del tenant:', { tenantId, error })
+      throw error
+    }
+
+    const queueOpen = (data as any)?.queue_open
+    if (typeof queueOpen !== 'boolean') {
+      throw new Error('El tenant no tiene configurado queue_open')
+    }
+
+    return queueOpen
+  }
 }
 
 // Exportar instancia singleton

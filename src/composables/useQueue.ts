@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { useQuasar } from 'quasar'
 import { queueService } from '../services/queueService'
+import { supabaseService } from '../services/supabaseService'
 import { useTenant } from './useTenant'
 import { useUser } from './useUser'
 import type { SongRequest } from '../types/queue'
@@ -52,8 +53,12 @@ export function useQueue() {
           flat: true
         }
       }).onOk(async () => {
-        await submitToQueue(song)
-        resolve(true)
+        try {
+          await submitToQueue(song)
+          resolve(true)
+        } catch {
+          resolve(false)
+        }
       }).onCancel(() => {
         resolve(false)
       })
@@ -70,6 +75,12 @@ export function useQueue() {
       // Validar tenant nuevamente antes de enviar
       if (!tenantId.value) {
         throw new Error('No hay tenant configurado')
+      }
+
+      // Verificar si la fila está abierta para recibir temas
+      const queueOpen = await supabaseService.getTenantQueueOpen(tenantId.value)
+      if (!queueOpen) {
+        throw new Error('La fila está cerrada y no acepta nuevos temas en este momento')
       }
 
       // Preparar datos de la solicitud
@@ -103,13 +114,16 @@ export function useQueue() {
       console.log('✅ Canción enviada exitosamente')
     } catch (error: any) {
       console.error('❌ Error al enviar canción:', error)
+
+      const msg = error?.message || 'Inténtalo de nuevo'
+      const isQueueClosed = typeof msg === 'string' && msg.toLowerCase().includes('fila está cerrada')
       
       // Mostrar notificación de error
       $q.notify({
-        type: 'negative',
-        message: 'Error al enviar canción',
-        caption: error.message || 'Inténtalo de nuevo',
-        icon: 'error',
+        type: isQueueClosed ? 'warning' : 'negative',
+        message: isQueueClosed ? 'Fila cerrada' : 'Error al enviar canción',
+        caption: msg,
+        icon: isQueueClosed ? 'lock' : 'error',
         position: 'top'
       })
       
