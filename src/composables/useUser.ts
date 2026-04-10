@@ -4,15 +4,28 @@ import { authService } from '../services/authService'
 import { useTenant } from './useTenant'
 
 interface User {
+  /** Nombre artístico/visible dentro del app (editable) */
   name: string
+  /** Nombre de sesión (Google) o nombre inicial de invitado (NO editable por perfil) */
+  authName: string
+  /** Avatar de sesión (Google) o avatar inicial de invitado (NO editable por perfil) */
+  authAvatar: string
+  email: string | null
   avatar: string
+  provider: 'google' | 'guest' | ''
+  id: string
   isAuthenticated: boolean
 }
 
 // Estado global del usuario
 const userState = reactive<User>({
   name: '',
+  authName: '',
+  authAvatar: '',
+  email: null,
   avatar: '',
+  provider: '',
+  id: '',
   isAuthenticated: false
 })
 
@@ -100,12 +113,23 @@ export function useUser() {
     try {
       const userData = localStorage.getItem('karaqr-user')
       if (userData) {
-        const user = JSON.parse(userData)
-        if (user.name && user.avatar) {
-          userState.name = user.name
-          userState.avatar = user.avatar
+        const stored = JSON.parse(userData)
+        const storedName = (stored?.name || stored?.artistName || '').toString().trim()
+        const storedAuthName = (stored?.authName || stored?.sessionName || storedName || '').toString().trim()
+        const storedAvatar = (stored?.avatar || '').toString()
+        const storedAuthAvatar = (stored?.authAvatar || storedAvatar || '').toString()
+        const hasMinimum = !!storedName && !!storedAvatar
+
+        if (hasMinimum) {
+          userState.name = storedName
+          userState.authName = storedAuthName || storedName
+          userState.authAvatar = storedAuthAvatar || storedAvatar
+          userState.email = stored?.email ?? null
+          userState.avatar = storedAvatar
+          userState.provider = (stored?.provider as any) || ''
+          userState.id = (stored?.id || '').toString()
           userState.isAuthenticated = true
-          console.log('👤 Usuario cargado desde localStorage:', user.name)
+          console.log('👤 Usuario cargado desde localStorage:', userState.name)
           
           // ✨ RECONEXIÓN AUTOMÁTICA: Intentar reconectar a reacciones
           // Usar setTimeout para asegurar que el DOM y routing estén listos
@@ -132,8 +156,14 @@ export function useUser() {
     try {
       if (userState.name && userState.avatar) {
         const userData = {
+          id: userState.id,
+          email: userState.email,
+          provider: userState.provider || undefined,
+          authName: userState.authName,
+          authAvatar: userState.authAvatar,
           name: userState.name,
-          avatar: userState.avatar
+          avatar: userState.avatar,
+          isAuthenticated: true
         }
         localStorage.setItem('karaqr-user', JSON.stringify(userData))
         console.log('💾 Usuario guardado en localStorage:', userState.name)
@@ -147,7 +177,13 @@ export function useUser() {
    * Autenticar usuario con nombre y avatar
    */
   const authenticate = async (name: string, avatar: string, tenantId?: string) => {
-    userState.name = name.trim()
+    const trimmedName = name.trim()
+    userState.name = trimmedName
+    userState.authName = trimmedName
+    userState.authAvatar = avatar
+    userState.email = null
+    userState.provider = 'guest'
+    userState.id = userState.id || `guest_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`
     userState.avatar = avatar
     userState.isAuthenticated = true
     
@@ -166,7 +202,7 @@ export function useUser() {
     
     // Emitir evento para sincronizar con otros componentes
     window.dispatchEvent(new CustomEvent('userAuthenticated', { 
-      detail: { name: userState.name, avatar: userState.avatar } 
+      detail: { name: userState.name, authName: userState.authName, avatar: userState.avatar } 
     }))
     
     console.log('✅ Usuario autenticado:', userState.name)
@@ -176,8 +212,47 @@ export function useUser() {
    * Autenticar usuario con datos de OAuth (Google)
    */
   const authenticateWithOAuth = async (user: any, tenantId?: string) => {
-    userState.name = user.name
-    userState.avatar = user.avatar
+    // Preservar nombre artístico si ya estaba customizado en storage.
+    let stageName = user?.name
+    try {
+      const existingRaw = localStorage.getItem('karaqr-user')
+      if (existingRaw) {
+        const existing = JSON.parse(existingRaw)
+        const existingId = existing?.id
+        const existingStageName = (existing?.name || existing?.artistName || '').toString().trim()
+        if (existingId && user?.id && existingId === user.id && existingStageName) {
+          stageName = existingStageName
+        }
+      }
+    } catch {
+      // Ignorar
+    }
+
+    userState.id = (user?.id || '').toString()
+    userState.email = user?.email ?? null
+    userState.provider = user?.provider || 'google'
+    userState.authName = (user?.authName || user?.sessionName || user?.name || '').toString()
+    userState.authAvatar = (user?.authAvatar || user?.avatar || '').toString()
+    userState.name = (stageName || userState.authName || '').toString()
+
+    // Preservar avatar artístico si ya estaba customizado en storage.
+    // Si no hay, usar el avatar de sesión.
+    let stageAvatar = user?.avatar
+    try {
+      const existingRaw = localStorage.getItem('karaqr-user')
+      if (existingRaw) {
+        const existing = JSON.parse(existingRaw)
+        const existingId = existing?.id
+        const existingStageAvatar = (existing?.avatar || '').toString().trim()
+        if (existingId && user?.id && existingId === user.id && existingStageAvatar) {
+          stageAvatar = existingStageAvatar
+        }
+      }
+    } catch {
+      // Ignorar
+    }
+
+    userState.avatar = (stageAvatar || userState.authAvatar || '').toString()
     userState.isAuthenticated = true
     
     // El usuario ya fue guardado en localStorage por authService
@@ -195,7 +270,7 @@ export function useUser() {
     
     // Emitir evento para sincronizar con otros componentes
     window.dispatchEvent(new CustomEvent('userAuthenticated', { 
-      detail: { name: userState.name, avatar: userState.avatar } 
+      detail: { name: userState.name, authName: userState.authName, avatar: userState.avatar } 
     }))
     
     console.log('✅ Usuario OAuth autenticado:', userState.name)
@@ -223,7 +298,12 @@ export function useUser() {
     
     // Limpiar estado local
     userState.name = ''
+    userState.authName = ''
+    userState.authAvatar = ''
+    userState.email = null
     userState.avatar = ''
+    userState.provider = ''
+    userState.id = ''
     userState.isAuthenticated = false
     
     // Emitir evento de logout
@@ -243,6 +323,8 @@ export function useUser() {
    */
   const updateUserProfile = (updates: { name?: string; avatar?: string }) => {
     if (updates.name !== undefined) {
+      // Importante: NO modificar el nombre de sesión (authName).
+      // Solo actualiza el nombre artístico visible dentro del app.
       userState.name = updates.name
     }
     if (updates.avatar !== undefined) {
@@ -270,7 +352,7 @@ export function useUser() {
       
       // Emitir evento de actualización
       window.dispatchEvent(new CustomEvent('userUpdated', { 
-        detail: { name: userState.name, avatar: userState.avatar } 
+        detail: { name: userState.name, authName: userState.authName, avatar: userState.avatar } 
       }))
       
       console.log('🔄 Usuario actualizado:', userState.name)
@@ -302,6 +384,9 @@ export function useUser() {
     return {
       isAuthenticated: userState.isAuthenticated,
       name: userState.name,
+      authName: userState.authName,
+      authAvatar: userState.authAvatar,
+      email: userState.email,
       avatar: userState.avatar,
       hasLocalStorage: !!localStorage.getItem('karaqr-user'),
       timestamp: new Date().toISOString()
@@ -311,11 +396,17 @@ export function useUser() {
   // Computeds para acceso reactivo
   const user = computed(() => ({
     name: userState.name,
+    authName: userState.authName,
+    authAvatar: userState.authAvatar,
+    email: userState.email,
     avatar: userState.avatar,
+    provider: userState.provider,
+    id: userState.id,
     isAuthenticated: userState.isAuthenticated
   }))
 
-  const userName = computed(() => userState.name || 'Invitado')
+  // Nombre a usar en la lógica del app (cola, reacciones, etc.)
+  const userName = computed(() => userState.name || userState.authName || 'Invitado')
   const userAvatar = computed(() => userState.avatar)
   const isAuthenticated = computed(() => userState.isAuthenticated)
 

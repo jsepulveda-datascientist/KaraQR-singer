@@ -30,7 +30,7 @@ const routes = [
       { path: '/settings', component: () => import('../pages/SettingsPage.vue'), name: 'settings' },
       // Mantener rutas anteriores por compatibilidad
       { path: '/queue', redirect: '/anotarse' },
-      { path: '/profile', component: () => import('../pages/ProfilePage.vue'), name: 'profile' }
+      // /profile fue removida (página obsoleta)
     ]
   },
   {
