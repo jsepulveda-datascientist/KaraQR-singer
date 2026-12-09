@@ -1,3 +1,6 @@
+> [!WARNING]
+> **OBSOLETO:** los puertos, dominios y tenants de ejemplo no corresponden a la configuración actual.
+
 # 🧪 URLs de Testing - KaraQR Singer
 
 Este archivo contiene ejemplos de URLs para probar la funcionalidad multi-tenant de la aplicación.

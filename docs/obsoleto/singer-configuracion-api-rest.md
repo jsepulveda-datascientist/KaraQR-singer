@@ -1,3 +1,6 @@
+> [!WARNING]
+> **OBSOLETO:** Singer no usa la API REST descrita; accede a Supabase directamente.
+
 # 🔧 Configuración de API - KaraQR Singer
 
 Este documento explica cómo configurar las URLs base y otros parámetros de la aplicación KaraQR Singer.

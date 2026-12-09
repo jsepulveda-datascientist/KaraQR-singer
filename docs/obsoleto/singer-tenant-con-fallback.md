@@ -1,3 +1,6 @@
+> [!WARNING]
+> **OBSOLETO:** el flujo actual no usa un tenant por defecto; requiere tenant dinámico.
+
 # Sistema de Tenant en KaraQR Singer
 
 ## 📋 Descripción General

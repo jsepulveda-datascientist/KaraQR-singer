@@ -1,3 +1,6 @@
+> [!WARNING]
+> **OBSOLETO:** los endpoints REST descritos no existen en este repositorio.
+
 # KaraQR Singer - Servicio de Cola
 
 ## 📋 Descripción
