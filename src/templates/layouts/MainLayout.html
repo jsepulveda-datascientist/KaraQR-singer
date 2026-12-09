@@ -1,5 +1,5 @@
 <q-layout view="lHh Lpr lff" class="karaqr-layout">
-  <q-header v-if="!isLoginPage" elevated class="layout-header">
+  <q-header v-if="!isLoginPage" class="layout-header">
     <q-toolbar class="header-toolbar">
       <!-- Botón de menú -->
       <q-btn
@@ -7,14 +7,14 @@
         dense
         round
         icon="menu"
-        aria-label="Menu"
+        aria-label="Menú"
         @click="toggleLeftDrawer"
-        class="karaqr-btn"
+        class="singer-icon-btn"
       />
 
       <!-- Logo y título principal -->
       <q-toolbar-title class="karaqr-logo">
-        <q-icon name="mic" class="logo-icon subtle-animation" />
+        <q-icon name="mic" class="logo-icon" />
         <span class="logo-text">KaraQR Singer</span>
       </q-toolbar-title>
 
@@ -26,10 +26,10 @@
           icon="person_add"
           label="Crear perfil"
           @click="redirectToHome"
-          class="karaqr-btn"
+          class="singer-icon-btn"
         />
         
-        <div v-else class="row items-center q-gutter-md">
+        <div v-else class="row items-center q-gutter-xs">
           <div class="user-info-clean text-right">
             <div class="user-name-clean">{{ user.name }}</div>
             <div class="user-role-clean">Cantante</div>
@@ -40,10 +40,11 @@
             flat
             round
             size="md"
-            class="avatar-btn-clean"
+            aria-label="Opciones de cuenta"
+            class="singer-icon-btn"
           >
             <q-avatar size="36px">
-              <img v-if="user.avatar" :src="user.avatar" alt="Avatar">
+              <img v-if="user.avatar" :src="user.avatar" alt="">
               <q-icon v-else name="person" size="22px" color="white" />
             </q-avatar>
             
@@ -54,12 +55,12 @@
               transition-hide="scale"
             >
               <q-list style="min-width: 180px">
-                <q-item clickable v-close-popup @click="navigateWithTenant('/settings')">
+                <q-item clickable v-close-popup @click="navigateWithTenant(settingsNavigation.link)">
                   <q-item-section avatar>
-                    <q-icon name="settings" color="primary" />
+                    <q-icon :name="settingsNavigation.icon" color="primary" />
                   </q-item-section>
                   <q-item-section>
-                    <q-item-label>Configuración</q-item-label>
+                    <q-item-label>{{ settingsNavigation.title }}</q-item-label>
                   </q-item-section>
                 </q-item>
                 
@@ -107,17 +108,17 @@
   </q-page-container>
 
   <!-- Footer limpio y profesional -->
-  <q-footer v-if="!isLoginPage" elevated class="layout-footer">
+  <q-footer v-if="!isLoginPage" class="layout-footer">
     <q-toolbar class="footer-toolbar">
-      <div class="row items-center justify-between full-width">
+      <div class="row items-center justify-between full-width footer-content">
         <!-- Logo/Nombre del local -->
         <div class="row items-center q-gutter-xs">
           <q-icon name="store" size="sm" />
-          <span class="text-body2">{{ tenantId || 'Sin tenant' }}</span>
+          <span class="text-body2">{{ tenantId || 'Sin local' }}</span>
         </div>
         
         <!-- Marca central -->
-        <div class="text-center">
+        <div class="text-center footer-brand">
           <div class="row items-center q-gutter-xs">
             <q-icon name="mic" size="sm" />
             <span class="text-caption">Powered by KaraQR</span>
@@ -125,10 +126,10 @@
         </div>
         
         <!-- Estado de conexión -->
-        <div class="connection-status">
+        <div class="connection-status" role="status">
           <q-icon 
             :name="isConnected ? 'wifi' : 'wifi_off'" 
-            :class="isConnected ? 'status-icon connected' : 'status-icon disconnected'"
+            :class="isConnected ? 'connected' : ''"
             size="sm"
           />
           <span>{{ isConnected ? 'En línea' : 'Desconectado' }}</span>

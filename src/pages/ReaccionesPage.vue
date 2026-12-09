@@ -1,6 +1,7 @@
 <template src="../templates/pages/ReaccionesPage.html"></template>
 
 <script setup lang="ts">
+import PageHeading from '../components/PageHeading.vue'
 import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { useQuasar } from 'quasar'
 import { useTenant } from '../composables/useTenant'

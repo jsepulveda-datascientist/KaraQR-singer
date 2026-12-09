@@ -24,6 +24,12 @@ Ejecuta `npm test` con Node 22 para probar las redirecciones con tenant, el serv
 3. Comprueba **Anotarse** y **Favoritos** con la fila cerrada. Ambos usan el servicio que consulta `queue_open` antes de enviar.
 4. Envía una reacción y confirma que aparezca en la pantalla del local. Repite después de interrumpir y recuperar la conexión.
 
+## Estilos de interfaz
+
+El arranque de Vite carga Quasar y luego [app.scss](../../src/css/app.scss). La [paleta y la tipografía](../../src/css/_tokens.scss) se definen como variables CSS. Las [clases compartidas](../../src/css/_components.scss) controlan el ancho de página, los encabezados, las superficies, las acciones, los diálogos y los estados.
+
+Los componentes conservan estilos propios para distribuir sus elementos. El degradado identifica el encabezado de marca. Los estados de éxito y advertencia usan colores semánticos y los botones principales usan `primary`.
+
 ## Contrato de datos
 
 El [tipo Database](../../src/types/database.ts) refleja las columnas, la nulabilidad y los valores por defecto informados por el esquema desplegado para `queue`, `tenants` y `favorite_songs`. `queue.id` se representa como cadena UUID y `tenants.queue_open` como booleano obligatorio. Los valores del enum `queue_status` se toman de la migración inicial.

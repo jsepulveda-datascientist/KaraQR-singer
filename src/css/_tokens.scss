@@ -1,0 +1,30 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+html:root {
+  --q-primary: #3347a9;
+  --q-secondary: #465670;
+  --q-accent: #63469a;
+  --q-positive: #17704e;
+  --q-negative: #b42335;
+  --q-warning: #f2c65b;
+  --q-info: #28658a;
+}
+
+:root {
+  color-scheme: light;
+  --singer-font: Inter, system-ui, sans-serif;
+  --singer-page: #f4f6fb;
+  --singer-surface: #fff;
+  --singer-surface-muted: #eef1f8;
+  --singer-text: #182238;
+  --singer-muted: #4f5e75;
+  --singer-border: #dce2ee;
+  --singer-brand: linear-gradient(110deg, #273684, #176580);
+  --singer-success-bg: #e9f6ef;
+  --singer-success-text: #165e44;
+  --singer-warning-bg: #fff3d4;
+  --singer-warning-text: #734c0c;
+  --singer-radius: 0.875rem;
+  --singer-control-radius: 0.625rem;
+  --singer-shadow: 0 2px 8px rgb(24 34 56 / 5%);
+}

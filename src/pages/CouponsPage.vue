@@ -3,13 +3,10 @@
     <div class="row justify-center">
       <div class="col-12 col-md-10 col-lg-8">
         <!-- Título -->
-        <div class="text-h4 q-mb-md text-center text-primary">
-          <q-icon name="local_offer" class="q-mr-sm" />
-          Cupones y Descuentos
-        </div>
+        <PageHeading title="Cupones y Descuentos" />
 
         <!-- Mensaje para usuarios no autenticados -->
-        <q-card v-if="!isAuthenticated" class="text-center q-pa-xl empty-state-card">
+        <q-card v-if="!isAuthenticated" class="text-center q-pa-xl singer-surface">
           <q-icon name="lock" size="4em" color="grey-5" class="q-mb-md" />
           <div class="text-h5 q-mb-md text-grey-8">
             Autenticación Requerida
@@ -26,105 +23,27 @@
           />
         </q-card>
 
-        <!-- Estado vacío para usuarios autenticados -->
-        <q-card v-else class="text-center q-pa-xl empty-state-card">
-          <div class="text-body2 text-grey-6 q-mt-sm">
-            Cupones y descuentos exclusivos para los cantantes de Karaoke.
-          </div>
-          
-          <!-- Información adicional -->
-          <q-banner rounded class="bg-blue-1 text-primary q-mt-lg">
+        <q-card v-else flat class="singer-surface coupons-panel">
+          <p class="coupons-intro">Cupones y descuentos exclusivos para los cantantes de karaoke.</p>
+
+          <q-banner rounded class="singer-status">
             <template v-slot:avatar>
               <q-icon name="info" color="primary" />
             </template>
-            <div class="text-body2">
-              ¡Mantente atento! Aprovecha los cupones que se irán activando.
-            </div>
+            Aprovecha los cupones a medida que se activen.
           </q-banner>
 
-          <!-- Ejemplos de cupones (placeholders) -->
-          <div class="q-mt-xl">
-
-            <!-- Cupón 0: Descuento porcentual -->
-            <q-card class="coupon-example q-mb-md" flat bordered>
-              <q-card-section class="row items-center">
-                <div class="col-auto q-mr-md">
-                  <div class="discount-badge">
-                    <div class="discount-value">30%</div>
-                    <div class="discount-label">OFF</div>
-                  </div>
+          <div class="coupon-list">
+            <q-card v-for="coupon in coupons" :key="coupon.title" class="singer-surface" flat>
+              <q-card-section class="coupon">
+                <div class="discount-badge">
+                  <span class="discount-value">{{ coupon.value }}</span>
+                  <span class="discount-label">{{ coupon.label }}</span>
                 </div>
-                <div class="col">
-                  <div class="text-h6 text-primary">Descuento en Cerveza Artesanal Kapsul</div>
-                  <div class="text-caption text-grey-7">Válido de martes a jueves</div>
-                </div>
-                <div class="col-auto">
-                  <q-chip color="grey-3" text-color="grey-6" dense>
-                    Próximamente
-                  </q-chip>
-                </div>
-              </q-card-section>
-            </q-card>            
-            
-            <!-- Cupón 1: Descuento porcentual -->
-            <q-card class="coupon-example q-mb-md" flat bordered>
-              <q-card-section class="row items-center">
-                <div class="col-auto q-mr-md">
-                  <div class="discount-badge">
-                    <div class="discount-value">20%</div>
-                    <div class="discount-label">OFF</div>
-                  </div>
-                </div>
-                <div class="col">
-                  <div class="text-h6 text-primary">Descuento en Pizzas de la casa</div>
-                  <div class="text-caption text-grey-7">Válido de martes a jueves</div>
-                </div>
-                <div class="col-auto">
-                  <q-chip color="grey-3" text-color="grey-6" dense>
-                    Próximamente
-                  </q-chip>
-                </div>
-              </q-card-section>
-            </q-card>
-
-            <!-- Cupón 2: 2x1 -->
-            <q-card class="coupon-example q-mb-md" flat bordered>
-              <q-card-section class="row items-center">
-                <div class="col-auto q-mr-md">
-                  <div class="discount-badge promo-badge">
-                    <div class="discount-value">2x1</div>
-                    <div class="discount-label">PROMO</div>
-                  </div>
-                </div>
-                <div class="col">
-                  <div class="text-h6 text-primary">Happy Hour 2x1</div>
-                  <div class="text-caption text-grey-7">En tragos seleccionados</div>
-                </div>
-                <div class="col-auto">
-                  <q-chip color="grey-3" text-color="grey-6" dense>
-                    Próximamente
-                  </q-chip>
-                </div>
-              </q-card-section>
-            </q-card>
-
-            <!-- Cupón 3: Entrada gratis -->
-            <q-card class="coupon-example" flat bordered>
-              <q-card-section class="row items-center">
-                <div class="col-auto q-mr-md">
-                  <div class="discount-badge free-badge">
-                    <div class="discount-value">FREE</div>
-                    <div class="discount-label">PASS</div>
-                  </div>
-                </div>
-                <div class="col">
-                  <div class="text-h6 text-primary">Pase gratis Show en Vivo</div>
-                  <div class="text-caption text-grey-7">Para cantantes Karaoke</div>
-                </div>
-                <div class="col-auto">
-                  <q-chip color="grey-3" text-color="grey-6" dense>
-                    Próximamente
-                  </q-chip>
+                <div class="coupon-details">
+                  <h2>{{ coupon.title }}</h2>
+                  <p>{{ coupon.description }}</p>
+                  <q-chip class="coupon-state" dense>Próximamente</q-chip>
                 </div>
               </q-card-section>
             </q-card>
@@ -136,60 +55,70 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import PageHeading from '../components/PageHeading.vue'
 import { useUser } from '../composables/useUser'
 import { useTenant } from '../composables/useTenant'
 
-const { isAuthenticated, user } = useUser()
+const { isAuthenticated } = useUser()
 const { navigateWithTenant } = useTenant()
+
+const coupons = [
+  { value: '30%', label: 'OFF', title: 'Descuento en Cerveza Artesanal Kapsul', description: 'Válido de martes a jueves' },
+  { value: '20%', label: 'OFF', title: 'Descuento en Pizzas de la casa', description: 'Válido de martes a jueves' },
+  { value: '2x1', label: 'PROMO', title: 'Happy Hour 2x1', description: 'En tragos seleccionados' },
+  { value: 'FREE', label: 'PASS', title: 'Pase gratis Show en Vivo', description: 'Para cantantes de karaoke' }
+]
 </script>
 
 <style scoped>
-.empty-state-card {
-  backdrop-filter: blur(10px);
-  background: rgba(255, 255, 255, 0.95) !important;
-  border-radius: 16px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
-  transition: all 0.3s ease;
+.coupons-panel {
+  display: grid;
+  gap: 0.875rem;
+  padding: clamp(0.75rem, 3vw, 1.25rem);
 }
 
-.empty-state-card:hover {
-  background: rgba(255, 255, 255, 0.98) !important;
-  box-shadow: 0 8px 24px rgba(99, 102, 241, 0.12);
+.coupons-intro,
+.coupon-details p {
+  margin: 0;
+  color: var(--singer-muted);
 }
 
-.coupon-example {
-  opacity: 0.6;
-  border: 2px dashed #e0e0e0;
-  transition: all 0.3s ease;
+.coupon-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.coupon {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+  padding: 0.75rem;
+}
+
+.coupon-details h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.coupon-state {
+  margin: 0.5rem 0 0;
+  color: var(--singer-muted);
+  background: var(--singer-surface-muted);
 }
 
 .discount-badge {
-  background: linear-gradient(135deg, #6366f1, #06b6d4);
-  color: white;
-  border-radius: 12px;
-  padding: 12px 16px;
-  text-align: center;
-  min-width: 80px;
+  display: grid;
+  place-items: center;
+  min-width: 4.25rem;
+  padding: 0.5rem;
+  border-radius: var(--singer-control-radius);
+  background: var(--singer-surface-muted);
+  color: var(--q-primary);
 }
 
-.promo-badge {
-  background: linear-gradient(135deg, #f59e0b, #ef4444);
-}
-
-.free-badge {
-  background: linear-gradient(135deg, #10b981, #059669);
-}
-
-.discount-value {
-  font-size: 1.5rem;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.discount-label {
-  font-size: 0.75rem;
-  font-weight: 600;
-  margin-top: 2px;
-}
+.discount-value { font-weight: 700; }
+.discount-label { font-size: 0.75rem; }
 </style>

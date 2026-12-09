@@ -1,27 +1,10 @@
 <template>
-  <div class="fullscreen bg-blue text-white text-center q-pa-md flex flex-center">
-    <div>
-      <div style="font-size: 30vh">
-        404
-      </div>
-
-      <div class="text-h2" style="opacity:.4">
-        Oops. Nothing here...
-      </div>
-
-      <q-btn
-        class="q-mt-xl"
-        color="white"
-        text-color="blue"
-        unelevated
-        to="/"
-        label="Volver al inicio"
-        no-caps
-      />
-    </div>
-  </div>
+  <main class="singer-page singer-page--compact">
+    <PageHeading icon="error_outline" title="Página no encontrada" />
+    <q-btn class="singer-btn" color="primary" unelevated to="/" label="Volver al inicio" />
+  </main>
 </template>
 
 <script setup lang="ts">
-// Página de error 404
+import PageHeading from '../components/PageHeading.vue'
 </script>

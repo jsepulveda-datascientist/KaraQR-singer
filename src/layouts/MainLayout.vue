@@ -8,7 +8,7 @@ import { useTenant } from '../composables/useTenant'
 import { refreshGuestSession, USER_STORAGE_KEY, useUser } from '../composables/useUser'
 import { reactionsService } from '../services/reactionsService'
 import EssentialLink from '../components/EssentialLink.vue'
-import type { EssentialLinkProps } from '../types/components'
+import { singerNavigation, settingsNavigation } from '../config/navigation'
 
 const route = useRoute()
 const $q = useQuasar()
@@ -28,38 +28,7 @@ const checkConnectionStatus = () => {
 
 let connectionCheckInterval: ReturnType<typeof setInterval> | undefined
 
-const essentialLinks: EssentialLinkProps[] = [
-  {
-    title: 'Inicio',
-    caption: 'Página principal',
-    icon: 'home',
-    link: '/'
-  },
-  {
-    title: 'Anotarse para cantar',
-    caption: 'Únete a la cola de canciones',
-    icon: 'mic',
-    link: '/anotarse'
-  },
-  {
-    title: 'Reacciones',
-    caption: 'Reacciona a las presentaciones',
-    icon: 'favorite',
-    link: '/reacciones'
-  },
-  {
-    title: 'Mis Favoritos',
-    caption: 'Gestiona tus temas favoritos',
-    icon: 'star',
-    link: '/favoritos'
-  },
-  {
-    title: 'Cupones y Descuentos',
-    caption: 'Ofertas exclusivas',
-    icon: 'local_offer',
-    link: '/cupones'
-  }
-]
+const essentialLinks = Object.values(singerNavigation)
 
 const leftDrawerOpen = ref(false)
 

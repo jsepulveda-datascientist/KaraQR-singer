@@ -1,12 +1,7 @@
 <template>
-  <q-page class="q-pa-md karaqr-page-bg">
-    <div class="row justify-center">
-      <div class="col-12 col-md-10 col-lg-8">
-        <!-- Título -->
-        <div class="text-h4 q-mb-md text-center text-primary">
-          <q-icon name="favorite" class="q-mr-sm" />
-          Mis Temas Favoritos
-        </div>
+  <q-page class="karaqr-page-bg">
+    <main class="singer-page">
+      <PageHeading title="Mis Temas Favoritos" />
 
         <!-- Botón para agregar nuevo tema -->
         <div v-if="canManageFavorites" class="q-mb-md">
@@ -14,13 +9,14 @@
             color="primary"
             icon="add"
             label="Agregar tema favorito"
-            class="full-width"
+            class="full-width singer-btn"
+            unelevated
             @click="showAddDialog = true"
             :disable="loading"
           />
         </div>
 
-        <q-card v-if="!canManageFavorites" class="favorite-card text-center q-pa-lg">
+        <q-card v-if="!canManageFavorites" flat class="singer-surface favorite-card text-center q-pa-lg">
           <p class="text-body1 text-grey-8 q-mb-md">
             Inicia sesión con tu cuenta de Google para guardar y organizar tus canciones
             favoritas y agregarlas a la fila cuando quieras cantar.
@@ -28,13 +24,15 @@
           <q-btn
             color="primary"
             label="Iniciar sesión con Google"
+            class="singer-btn"
+            unelevated
             :loading="googleLoading"
             @click="signInWithGoogle"
           />
         </q-card>
 
         <!-- Loading -->
-        <div v-else-if="loading" class="text-center q-pa-xl">
+        <div v-else-if="loading" class="singer-surface text-center q-pa-lg" role="status">
           <q-spinner-dots color="primary" size="50px" />
           <div class="text-body1 text-grey-7 q-mt-md">
             Cargando favoritos...
@@ -46,15 +44,15 @@
           <q-card
             v-for="favorite in favorites"
             :key="favorite.id"
-            class="favorite-card"
+            flat class="singer-surface favorite-card"
           >
             <q-card-section class="favorite-card__content">
-              <div class="favorite-card__icon">
+              <div>
                 <q-icon name="music_note" size="2em" color="primary" />
               </div>
               
               <div class="favorite-card__details">
-                <div class="text-h6 text-primary">{{ favorite.song }}</div>
+                <div class="text-subtitle1 text-weight-bold">{{ favorite.song }}</div>
                 <div class="text-subtitle2 text-grey-7">{{ favorite.artist }}</div>
                 <div v-if="favorite.youtubeUrl" class="text-caption q-mt-xs">
                   <q-btn
@@ -63,7 +61,7 @@
                     size="sm"
                     icon="play_arrow"
                     label="Ver en YouTube"
-                    color="red"
+                    color="secondary"
                     type="a"
                     :href="favorite.youtubeUrl"
                     target="_blank"
@@ -73,20 +71,21 @@
 
               <div class="favorite-card__actions" role="group" :aria-label="`Acciones para ${favorite.song}`">
                 <q-btn
-                  color="secondary"
+                  color="primary"
                   icon="queue_music"
                   label="Agregar a la fila"
                   :aria-label="`Agregar a la fila: ${favorite.song}`"
                   @click="addToQueueFromFavorite(favorite)"
                   :loading="addingToQueue === favorite.id"
-                  class="add-to-queue-btn"
+                  class="singer-btn"
+                  unelevated
                 />
                 <div class="favorite-card__management">
                   <q-btn
                     flat
                     round
                     icon="edit"
-                    color="primary"
+                    color="secondary"
                     :aria-label="`Editar: ${favorite.song}`"
                     @click="editFavorite(favorite)"
                   >
@@ -109,8 +108,8 @@
         </div>
 
         <!-- Estado vacío -->
-        <q-card v-else class="text-center q-pa-xl">
-          <q-icon name="music_off" size="4em" color="grey-5" />
+        <q-card v-else flat class="singer-surface text-center q-pa-lg">
+          <q-icon name="music_off" size="2rem" color="secondary" />
           <div class="text-h6 q-mt-md text-grey-7">
             Aún no tienes temas favoritos
           </div>
@@ -118,12 +117,11 @@
             Agrega tus canciones favoritas para tenerlas siempre a mano
           </div>
         </q-card>
-      </div>
-    </div>
+    </main>
 
     <!-- Dialog para agregar/editar tema -->
     <q-dialog v-if="canManageFavorites" v-model="showAddDialog" persistent>
-      <q-card class="favorite-editor">
+      <q-card class="singer-dialog">
         <q-card-section>
           <div class="text-h6">
             {{ editingFavorite ? 'Editar tema favorito' : 'Agregar tema favorito' }}
@@ -171,12 +169,15 @@
             <div class="favorite-editor__actions">
               <q-btn
                 flat
+                class="singer-btn"
                 label="Cancelar"
                 color="grey-7"
                 @click="closeDialog"
               />
               <q-btn
                 type="submit"
+                class="singer-btn"
+                unelevated
                 label="Guardar"
                 color="primary"
                 icon="save"
@@ -220,6 +221,7 @@
 </template>
 
 <script setup lang="ts">
+import PageHeading from '../components/PageHeading.vue'
 import { computed, ref, reactive, onMounted } from 'vue'
 import { useQuasar } from 'quasar'
 import { supabaseService } from '../services/supabaseService'
@@ -494,12 +496,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.favorite-editor {
-  width: min(28rem, 100%);
-  min-width: 0;
-  overflow-y: auto;
-}
-
 .favorite-editor__actions {
   display: flex;
   flex-wrap: wrap;
@@ -516,20 +512,6 @@ onMounted(() => {
 .favorite-list {
   display: grid;
   gap: 1rem;
-}
-
-.favorite-card {
-  backdrop-filter: blur(10px);
-  background: rgba(255, 255, 255, 0.95) !important;
-  border-radius: 12px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
-  transition: all 0.3s ease;
-}
-
-.favorite-card:hover {
-  background: rgba(255, 255, 255, 0.98) !important;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 20px rgba(99, 102, 241, 0.12);
 }
 
 .favorite-card__content {
@@ -576,8 +558,4 @@ onMounted(() => {
   }
 }
 
-.add-to-queue-btn {
-  font-weight: 600;
-  text-transform: none;
-}
 </style>

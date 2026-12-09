@@ -1,26 +1,18 @@
 <template>
   <q-layout view="lHh Lpr lFf">
     <q-page-container>
-  <q-page class="flex flex-center karaqr-page-bg">
-    <div class="text-center">
-      <q-spinner-ios 
-        color="primary" 
-        size="80px"
-        class="q-mb-xl"
-      />
-      <div class="text-h5 text-primary q-mb-md">
-        {{ statusMessage }}
-      </div>
-      <div class="text-body1 text-grey-7">
-        {{ subMessage }}
-      </div>
-    </div>
-  </q-page>
+      <q-page class="singer-page singer-page--compact">
+        <div class="singer-surface q-pa-lg" role="status">
+          <PageHeading :title="statusMessage" :description="subMessage" />
+          <q-spinner-ios color="primary" size="36px" aria-hidden="true" />
+        </div>
+      </q-page>
     </q-page-container>
   </q-layout>
 </template>
 
 <script setup lang="ts">
+import PageHeading from '../components/PageHeading.vue'
 import { ref, onMounted } from 'vue'
 import { initializeUserSession, useUser } from '../composables/useUser'
 import { useTenant } from '../composables/useTenant'
@@ -44,7 +36,3 @@ onMounted(async () => {
   navigateWithTenant('/login')
 })
 </script>
-
-<style scoped>
-/* Estilos heredados del sistema karaqr-page-bg */
-</style>
