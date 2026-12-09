@@ -1,4 +1,5 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
+import type { Database } from '../types/database'
 import config, { logger } from '../config'
 
 /**
@@ -6,7 +7,7 @@ import config, { logger } from '../config'
  * Proporciona acceso a la base de datos y autenticación
  */
 export class SupabaseService {
-  private client: SupabaseClient
+  private client: SupabaseClient<Database>
   private static instance: SupabaseService
 
   constructor() {
@@ -22,7 +23,7 @@ export class SupabaseService {
       hasKey: !!supabaseKey
     })
 
-    this.client = createClient(supabaseUrl, supabaseKey, {
+    this.client = createClient<Database>(supabaseUrl, supabaseKey, {
       auth: {
         autoRefreshToken: true,
         persistSession: true,
@@ -44,7 +45,7 @@ export class SupabaseService {
   /**
    * Obtener el cliente de Supabase
    */
-  getClient(): SupabaseClient {
+  getClient(): SupabaseClient<Database> {
     return this.client
   }
 
@@ -100,14 +101,13 @@ export class SupabaseService {
       })
 
       if (error) {
-        logger.error('Error en login con Google:', error)
+        logger.error('Error en login con Google:')
         throw error
       }
 
-      logger.info('Inicio de sesión con Google iniciado:', data)
       return { data, error: null }
     } catch (error) {
-      logger.error('Excepción en signInWithGoogle:', error)
+      logger.error('Excepción en signInWithGoogle:')
       return { data: null, error }
     }
   }
@@ -119,13 +119,13 @@ export class SupabaseService {
     try {
       const { error } = await this.client.auth.signOut()
       if (error) {
-        logger.error('Error al cerrar sesión:', error)
+        logger.error('Error al cerrar sesión:')
         throw error
       }
       logger.info('Sesión cerrada exitosamente')
       return { error: null }
     } catch (error) {
-      logger.error('Excepción en signOut:', error)
+      logger.error('Excepción en signOut:')
       return { error }
     }
   }
@@ -163,7 +163,7 @@ export class SupabaseService {
     try {
       const { data, error } = await this.client
         .from('favorite_songs')
-        .select('*')
+        .select('id, user_id, song_title, artist_name, youtube_url, created_at')
         .eq('user_id', userId)
         .order('created_at', { ascending: false })
 
@@ -192,7 +192,7 @@ export class SupabaseService {
           artist_name: artistName,
           youtube_url: youtubeUrl || null
         })
-        .select()
+        .select('id, user_id, song_title, artist_name, youtube_url, created_at')
         .single()
 
       if (error) {
@@ -221,7 +221,7 @@ export class SupabaseService {
           youtube_url: youtubeUrl || null
         })
         .eq('id', id)
-        .select()
+        .select('id, user_id, song_title, artist_name, youtube_url, created_at')
         .single()
 
       if (error) {
@@ -284,7 +284,7 @@ export class SupabaseService {
       throw error
     }
 
-    const queueOpen = (data as any)?.queue_open
+    const queueOpen = data?.queue_open
     if (typeof queueOpen !== 'boolean') {
       throw new Error('El tenant no tiene configurado queue_open')
     }

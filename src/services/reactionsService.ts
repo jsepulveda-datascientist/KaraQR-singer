@@ -101,7 +101,7 @@ export class ReactionsService {
           config: {
             broadcast: { 
               self: false, // Cambiar a false para evitar loops
-              ack: false   // Deshabilitar para reducir overhead
+              ack: true   // Confirmación del servidor de Realtime
             }
           }
         })
@@ -109,10 +109,10 @@ export class ReactionsService {
       // Configurar el canal con handlers más robustos
       this.channel
         .on('broadcast', { event: 'reaction' }, (payload: any) => {
-          logger.log('📢 Reacción recibida:', payload)
+
         })
         .on('broadcast', { event: 'comment' }, (payload: any) => {
-          logger.log('📢 Comentario recibido:', payload)
+
         })
         .on('broadcast', { event: 'heartbeat' }, () => {
           // Heartbeat silencioso
@@ -187,58 +187,47 @@ export class ReactionsService {
     reactionType: Reaction['type'],
     userName: string = 'Anónimo'
   ): Promise<void> {
-    try {
-      console.log('📍 reactionsService.sendReaction llamada:', { 
-        reactionType, 
-        userName, 
-        isConnected: this.isConnected, 
-        tenantId: this.tenantId,
-        hasChannel: !!this.channel 
-      })
-      
-      // Verificar conexión y reconectar si es necesario
-      if (!this.isConnected || !this.channel) {
-        logger.warn('⚠️ No conectado, intentando reconectar...')
-        if (this.tenantId) {
-          await this.forceReconnect()
-        } else {
-          throw new Error('No hay tenantId configurado para reconectar')
-        }
+    // Verificar conexión y reconectar si es necesario
+    if (!this.isConnected || !this.channel) {
+      logger.warn('⚠️ No conectado, intentando reconectar...')
+      if (this.tenantId) {
+        await this.forceReconnect()
+      } else {
+        throw new Error('No hay tenantId configurado para reconectar')
       }
+    }
 
-      const reaction: Reaction = {
-        type: reactionType,
-        emoji: this.getEmojiForReaction(reactionType),
-        userName,
-        timestamp: Date.now(),
+    const reaction: Reaction = {
+      type: reactionType,
+      emoji: this.getEmojiForReaction(reactionType),
+      userName,
+      timestamp: Date.now(),
+      tenantId: this.tenantId
+    }
+
+
+    const channel = this.channel
+    const status = await channel.send({
+      type: 'broadcast',
+      event: 'reaction',
+      payload: {
+        type: 'reaction',
+        data: reaction,
         tenantId: this.tenantId
       }
+    })
 
-      logger.log('📤 Enviando reacción:', reaction)
-
-      const { error } = await this.channel.send({
-        type: 'broadcast',
-        event: 'reaction',
-        payload: {
-          type: 'reaction',
-          data: reaction,
-          tenantId: this.tenantId
-        }
-      })
-
-      if (error) {
-        logger.error('Error al enviar reacción:', error)
-        // Marcar como desconectado para triggers reconexón
+    if (status !== 'ok') {
+      if (this.channel === channel) {
         this.isConnected = false
         this.scheduleReconnect()
-        throw error
       }
-
-      logger.log('✅ Reacción enviada exitosamente')
-    } catch (error) {
-      logger.error('💥 Error al enviar reacción:', error)
-      throw new Error(`Error al enviar reacción: ${error}`)
+      throw new Error(status === 'timed out'
+        ? 'El servidor no confirmó el envío a tiempo'
+        : 'El servidor rechazó el envío')
     }
+
+    logger.log('✅ Reacción enviada exitosamente')
   }
 
   /**
@@ -248,49 +237,46 @@ export class ReactionsService {
     text: string,
     userName: string = 'Anónimo'
   ): Promise<void> {
-    try {
-      // Verificar conexión y reconectar si es necesario
-      if (!this.isConnected || !this.channel) {
-        logger.warn('⚠️ No conectado, intentando reconectar...')
-        if (this.tenantId) {
-          await this.forceReconnect()
-        } else {
-          throw new Error('No hay tenantId configurado para reconectar')
-        }
+    // Verificar conexión y reconectar si es necesario
+    if (!this.isConnected || !this.channel) {
+      logger.warn('⚠️ No conectado, intentando reconectar...')
+      if (this.tenantId) {
+        await this.forceReconnect()
+      } else {
+        throw new Error('No hay tenantId configurado para reconectar')
       }
+    }
 
-      const comment: Comment = {
-        text: text.trim(),
-        userName,
-        timestamp: Date.now(),
+    const comment: Comment = {
+      text: text.trim(),
+      userName,
+      timestamp: Date.now(),
+      tenantId: this.tenantId
+    }
+
+
+    const channel = this.channel
+    const status = await channel.send({
+      type: 'broadcast',
+      event: 'comment',
+      payload: {
+        type: 'comment',
+        data: comment,
         tenantId: this.tenantId
       }
+    })
 
-      logger.log('📤 Enviando comentario:', comment)
-
-      const { error } = await this.channel.send({
-        type: 'broadcast',
-        event: 'comment',
-        payload: {
-          type: 'comment',
-          data: comment,
-          tenantId: this.tenantId
-        }
-      })
-
-      if (error) {
-        logger.error('Error al enviar comentario:', error)
-        // Marcar como desconectado para trigger reconexón
+    if (status !== 'ok') {
+      if (this.channel === channel) {
         this.isConnected = false
         this.scheduleReconnect()
-        throw error
       }
-
-      logger.log('✅ Comentario enviado exitosamente')
-    } catch (error) {
-      logger.error('💥 Error al enviar comentario:', error)
-      throw new Error(`Error al enviar comentario: ${error}`)
+      throw new Error(status === 'timed out'
+        ? 'El servidor no confirmó el envío a tiempo'
+        : 'El servidor rechazó el envío')
     }
+
+    logger.log('✅ Comentario enviado exitosamente')
   }
 
   /**
@@ -360,7 +346,8 @@ export class ReactionsService {
       if (this.isConnected && this.channel) {
         try {
           // Enviar ping silencioso para verificar conexión
-          const { error } = await this.channel.send({
+          const channel = this.channel
+          const status = await channel.send({
             type: 'broadcast',
             event: 'heartbeat',
             payload: { 
@@ -370,7 +357,7 @@ export class ReactionsService {
             }
           })
           
-          if (error) {
+          if (status !== 'ok' && this.channel === channel) {
             logger.warn('⚠️ Heartbeat falló, marcando como desconectado')
             this.isConnected = false
             this.scheduleReconnect()

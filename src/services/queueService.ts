@@ -1,4 +1,5 @@
 import { QueueEntry, SongRequest, QueueResponse } from '../types/queue'
+import type { Database } from '../types/database'
 import { supabaseService } from './supabaseService'
 import { logger } from '../config'
 
@@ -19,15 +20,19 @@ export class QueueService {
   async addSongToQueue(songRequest: SongRequest): Promise<QueueEntry> {
     try {
       // Validar que existe tenant
-      if (!this.tenantId) {
+      const tenantId = this.tenantId
+      if (!tenantId) {
         throw new Error('No hay tenant configurado. Escanea un QR válido primero.')
       }
 
-      logger.log('📝 Agregando canción a la cola:', songRequest)
+      if (!await supabaseService.getTenantQueueOpen(tenantId)) {
+        throw new Error('La fila está cerrada y no acepta nuevos temas en este momento')
+      }
+
       
       // Crear objeto con campos mínimos requeridos por la BD
-      const newEntry: any = {
-        tenant_id: this.tenantId,
+      const newEntry: Database['public']['Tables']['queue']['Insert'] = {
+        tenant_id: tenantId,
         name: songRequest.name.trim(),
         title_raw: `${songRequest.title.trim()} - ${songRequest.artist.trim()}`,
         status: 'waiting'
@@ -38,30 +43,20 @@ export class QueueService {
         newEntry.youtube_url = songRequest.youtubeLink.trim()
       }
 
-      // Eliminar campos undefined o null
-      Object.keys(newEntry).forEach(key => {
-        if (newEntry[key] === undefined || newEntry[key] === null) {
-          delete newEntry[key]
-        }
-      })
-
-      logger.log('📤 Datos a enviar a Supabase para tenant:', this.tenantId, newEntry)
-
       const { data, error } = await supabaseService.getClient()
         .from('queue')
         .insert([newEntry])
-        .select()
+        .select('id, tenant_id, name, title_raw, youtube_url, status, created_at')
         .single()
 
       if (error) {
-        logger.error('💥 Error de Supabase:', error)
+        logger.error('💥 Error de Supabase:')
         throw error
       }
 
-      logger.log('🎉 Canción agregada exitosamente:', data)
-      return data as QueueEntry
+      return data
     } catch (error: any) {
-      logger.error('💥 Error al agregar canción:', error)
+      logger.error('💥 Error al agregar canción:')
       
       let errorMessage = 'Error desconocido'
       if (error.message) {
@@ -88,19 +83,18 @@ export class QueueService {
 
       const { data, error } = await supabaseService.getClient()
         .from('queue')
-        .select('*')
+        .select('id, tenant_id, name, title_raw, youtube_url, status, created_at')
         .eq('tenant_id', this.tenantId)
         .order('created_at', { ascending: true })
 
       if (error) {
-        logger.error('💥 Error al obtener cola:', error)
+        logger.error('💥 Error al obtener cola:')
         throw error
       }
 
-      logger.log('📋 Cola obtenida:', data)
-      return data as QueueEntry[]
+      return data
     } catch (error: any) {
-      logger.error('💥 Error al obtener cola:', error)
+      logger.error('💥 Error al obtener cola:')
       throw new Error('Error al obtener la cola')
     }
   }
@@ -121,7 +115,7 @@ export class QueueService {
         total: waitingQueue.length
       }
     } catch (error: any) {
-      logger.error('💥 Error al obtener posición:', error)
+      logger.error('💥 Error al obtener posición:')
       throw new Error('Error al obtener posición en la cola')
     }
   }
@@ -164,7 +158,7 @@ export class QueueService {
 
       const { data, error } = await supabaseService.getClient()
         .from('queue')
-        .select('*')
+        .select('id, tenant_id, name, title_raw, youtube_url, status, created_at')
         .eq('tenant_id', this.tenantId)
         .eq('status', 'performing')
         .single()
@@ -175,14 +169,13 @@ export class QueueService {
           logger.info('No hay cantante actual (performing)')
           return null
         }
-        logger.error('Error al obtener cantante actual:', error)
+        logger.error('Error al obtener cantante actual:')
         return null
       }
 
-      logger.info('🎤 Cantante actual obtenido:', data?.name)
-      return data as QueueEntry
+      return data
     } catch (error: any) {
-      logger.error('Error en getCurrentPerformer:', error)
+      logger.error('Error en getCurrentPerformer:')
       return null
     }
   }
@@ -198,7 +191,7 @@ export class QueueService {
 
       const { data, error } = await supabaseService.getClient()
         .from('queue')
-        .select('*')
+        .select('id, tenant_id, name, title_raw, youtube_url, status, created_at')
         .eq('tenant_id', this.tenantId)
         .eq('status', 'called')
         .single()
@@ -207,14 +200,13 @@ export class QueueService {
         if (error.code === 'PGRST116') {
           return null // No hay nadie llamado
         }
-        logger.error('Error al obtener cantante llamado:', error)
+        logger.error('Error al obtener cantante llamado:')
         return null
       }
 
-      logger.info('🔔 Cantante llamado obtenido:', data?.name)
-      return data as QueueEntry
+      return data
     } catch (error: any) {
-      logger.error('Error en getCalledPerformer:', error)
+      logger.error('Error en getCalledPerformer:')
       return null
     }
   }
@@ -273,8 +265,8 @@ export class QueueService {
    * Verificar si hay URL de YouTube en la entrada
    */
   hasYouTubeVideo(entry: QueueEntry): boolean {
-    const title = entry.title_raw || (entry as any).song || (entry as any).title || ''
-    const youtubeUrl = entry.youtube_url || (entry as any).youtubeUrl || ''
+    const title = entry.title_raw
+    const youtubeUrl = entry.youtube_url ?? undefined
     
     return !!(this.extractYouTubeId(title) || this.extractYouTubeId(youtubeUrl))
   }
@@ -295,7 +287,7 @@ export class QueueService {
         total: queue.length
       }
     } catch (error) {
-      logger.error('Error al obtener estadísticas:', error)
+      logger.error('Error al obtener estadísticas:')
       return { waiting: 0, called: 0, performing: 0, done: 0, total: 0 }
     }
   }

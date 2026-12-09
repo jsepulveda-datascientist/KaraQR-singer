@@ -29,13 +29,13 @@ interface ReactionButton {
 // Composables y servicios
 const $q = useQuasar()
 const { tenantId, isValidTenant, requireTenant, navigateWithTenant } = useTenant()
-const { userName, user, checkSession, getSessionInfo } = useUser()
+const { userName, user } = useUser()
 
 // Estado reactivo
 const isConnected = ref(false)
 
 // Verificación periódica de sesión
-let sessionCheckInterval: any = null
+
 const currentPerformance = ref<Performance | null>(null)
 const calledPerformance = ref<Performance | null>(null)
 
@@ -99,18 +99,15 @@ async function loadCurrentPerformance() {
     const current = await queueService.getCurrentPerformer()
     if (current) {
       currentPerformance.value = current as Performance
-      console.log('🎤 Cantante actual cargado:', current.name)
     } else {
       // Si no hay cantante performing, verificar si hay alguien llamado
       const called = await queueService.getCalledPerformer()
       if (called) {
         calledPerformance.value = called as Performance
         currentPerformance.value = null
-        console.log('🔔 Cantante llamado cargado:', called.name)
       } else {
         currentPerformance.value = null
         calledPerformance.value = null
-        console.log('❌ No hay cantante actual ni llamado')
       }
     }
   } catch (error) {
@@ -125,21 +122,13 @@ async function loadCurrentPerformance() {
  */
 async function sendReaction(type: Reaction['type']) {
   try {
-    console.log('🚀 sendReaction llamada:', { type, userName: userName.value, isConnected: isConnected.value })
     
-    // Verificar estado de sesión antes de enviar
     if (!user.value.isAuthenticated) {
-      console.warn('⚠️ Usuario no autenticado al enviar reacción, verificando sesión...')
-      checkSession()
-      
-      if (!user.value.isAuthenticated) {
-        throw new Error('Debes iniciar sesión para enviar reacciones')
-      }
+      throw new Error('Debes iniciar sesión para enviar reacciones')
     }
 
     // Si no está conectado, intentar reconectar automáticamente una vez
     if (!isConnected.value) {
-      console.log('🔄 Sin conexión, intentando reconectar antes de enviar reacción...')
       
       if (tenantId.value) {
         try {
@@ -147,7 +136,6 @@ async function sendReaction(type: Reaction['type']) {
           isConnected.value = reactionsService.isChannelConnected()
           
           if (isConnected.value) {
-            console.log('✅ Reconectado exitosamente antes de enviar reacción')
           } else {
             throw new Error('No se pudo establecer la conexión')
           }
@@ -161,7 +149,6 @@ async function sendReaction(type: Reaction['type']) {
     }
 
     // Enviar reacción via broadcast
-    console.log('📤 Enviando reacción con userName:', userName.value)
     await reactionsService.sendReaction(type, userName.value)
     
     // Actualizar contador local
@@ -185,7 +172,7 @@ async function sendReaction(type: Reaction['type']) {
     })
     
   } catch (error: any) {
-    console.error('Error al enviar reacción:', error)
+    isConnected.value = reactionsService.isChannelConnected()
     $q.notify({
       type: 'negative',
       message: 'Error al enviar reacción',
@@ -201,21 +188,13 @@ async function sendReaction(type: Reaction['type']) {
  */
 async function sendComment(comment: string) {
   try {
-    console.log('💬 sendComment llamada:', { comment, userName: userName.value, isConnected: isConnected.value })
     
-    // Verificar estado de sesión antes de enviar
     if (!user.value.isAuthenticated) {
-      console.warn('⚠️ Usuario no autenticado al enviar comentario, verificando sesión...')
-      checkSession()
-      
-      if (!user.value.isAuthenticated) {
-        throw new Error('Debes iniciar sesión para enviar comentarios')
-      }
+      throw new Error('Debes iniciar sesión para enviar comentarios')
     }
 
     // Si no está conectado, intentar reconectar automáticamente una vez
     if (!isConnected.value) {
-      console.log('🔄 Sin conexión, intentando reconectar antes de enviar comentario...')
       
       if (tenantId.value) {
         try {
@@ -223,7 +202,6 @@ async function sendComment(comment: string) {
           isConnected.value = reactionsService.isChannelConnected()
           
           if (isConnected.value) {
-            console.log('✅ Reconectado exitosamente antes de enviar comentario')
           } else {
             throw new Error('No se pudo establecer la conexión')
           }
@@ -236,7 +214,6 @@ async function sendComment(comment: string) {
       }
     }
 
-    console.log('📤 Enviando comentario con userName:', userName.value)
     await reactionsService.sendComment(comment, userName.value)
     
     $q.notify({
@@ -247,7 +224,7 @@ async function sendComment(comment: string) {
     })
     
   } catch (error: any) {
-    console.error('Error al enviar comentario:', error)
+    isConnected.value = reactionsService.isChannelConnected()
     $q.notify({
       type: 'negative',
       message: 'Error al enviar comentario',
@@ -293,54 +270,21 @@ function redirectToHome() {
   navigateWithTenant('/')
 }
 
-// Lifecycle hooks
-onMounted(async () => {
-  console.log('🚀 ReaccionesPage montada, inicializando...')
-  
-  // Verificar estado de conexión inicial
+let performanceInterval: ReturnType<typeof setInterval> | undefined
+let connectionCheckInterval: ReturnType<typeof setInterval> | undefined
+
+onMounted(() => {
   isConnected.value = reactionsService.isChannelConnected()
-  console.log('🔗 Estado inicial de conexión:', isConnected.value)
-  
-  // Verificar estado de sesión inicial
-  const sessionInfo = getSessionInfo()
-  console.log('👤 Estado inicial de sesión:', sessionInfo)
-  
-  // Cargar performance actual
-  await loadCurrentPerformance()
-  
-  // Configurar actualización periódica de la performance
-  const performanceInterval = setInterval(loadCurrentPerformance, 5000) // Cada 5 segundos
-  
-  // Configurar verificación periódica de conexión (cada 3 segundos)
-  const connectionCheckInterval = setInterval(() => {
-    const wasConnected = isConnected.value
+  void loadCurrentPerformance()
+  performanceInterval = setInterval(loadCurrentPerformance, 5000)
+  connectionCheckInterval = setInterval(() => {
     isConnected.value = reactionsService.isChannelConnected()
-    
-    if (wasConnected !== isConnected.value) {
-      console.log('🔄 Estado de conexión cambió:', { anterior: wasConnected, actual: isConnected.value })
-    }
   }, 3000)
-  
-  // Configurar verificación periódica de sesión (cada 15 segundos)
-  sessionCheckInterval = setInterval(() => {
-    console.log('🔄 Verificando estado de sesión...')
-    checkSession()
-  }, 15000)
-  
-  // Cleanup al desmontar
-  onUnmounted(() => {
-    console.log('🔄 Limpiando ReaccionesPage...')
-    clearInterval(performanceInterval)
-    clearInterval(connectionCheckInterval)
-    if (sessionCheckInterval) {
-      clearInterval(sessionCheckInterval)
-    }
-  })
 })
 
 onUnmounted(() => {
-  // La desconexión se maneja automáticamente en el logout
-  console.log('🔗 Saliendo de página de reacciones')
+  clearInterval(performanceInterval)
+  clearInterval(connectionCheckInterval)
 })
 </script>
 

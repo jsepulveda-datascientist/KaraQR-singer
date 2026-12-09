@@ -1,24 +1,7 @@
-/**
- * Tipos para el sistema de cola de KaraQR con Supabase
- * Basados en el esquema SQL de la tabla 'queue'
- */
+import type { Database } from './database'
 
-// Status posibles de una entrada en la cola
-export type QueueStatus = 'waiting' | 'called' | 'performing' | 'done'
-
-/**
- * Interfaz para las entradas de la cola de karaoke
- */
-export interface QueueEntry {
-  id: number; // serial primary key en PostgreSQL
-  tenant_id: string; // Campo requerido para multi-tenant
-  name: string; // Nombre del cantante (requerido)
-  title_raw: string; // Título completo de la canción (requerido)
-  youtube_url?: string; // URL de YouTube (opcional)
-  status: QueueStatus; // Estado de la entrada
-  created_at: string; // timestamp con zona horaria
-  updated_at?: string; // timestamp de última actualización
-}
+export type QueueEntry = Database['public']['Tables']['queue']['Row']
+export type QueueStatus = QueueEntry['status']
 
 /**
  * Datos del formulario de solicitud del cantante

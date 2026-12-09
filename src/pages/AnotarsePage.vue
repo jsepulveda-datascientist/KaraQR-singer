@@ -231,23 +231,15 @@ const newSong = ref({
 onMounted(() => {
   // Extraer tenant de la URL
   extractTenantFromRoute()
-  console.log('🏠 Tenant configurado en anotarse:', tenantId.value)
-  console.log('🏠 isValidTenant:', isValidTenant.value)
   
   // Usar el nombre del usuario autenticado
   newSong.value.singer = userName.value
-  console.log('👤 Usuario cargado:', userName.value)
-  console.log('👤 Usuario autenticado:', isAuthenticated.value)
 })
 
 async function addSong() {
-  console.log('🎯 addSong() llamada')
-  console.log('🎯 tenantId.value:', tenantId.value)
-  console.log('🎯 isValidTenant.value:', isValidTenant.value)
   
   // Validar que existe tenant antes de enviar
   if (!requireTenant()) {
-    console.log('❌ Tenant requerido falló')
     
     $q.notify({
       type: 'warning',
@@ -259,11 +251,9 @@ async function addSong() {
     return
   }
 
-  console.log('✅ Tenant validado, procediendo...')
   loading.value = true
   
   try {
-    console.log('🎵 Enviando canción para tenant:', tenantId.value)
     
     // Preparar datos de la solicitud
     const songRequest: SongRequest = {
@@ -273,7 +263,6 @@ async function addSong() {
       youtubeLink: newSong.value.youtubeLink || undefined
     }
     
-    console.log('🎵 Enviando solicitud de canción:', songRequest)
     
     // Enviar a la API real
     await queueService.addSongToQueue(songRequest)
@@ -285,7 +274,7 @@ async function addSong() {
     $q.notify({
       type: 'positive',
       message: '¡Canción agregada exitosamente!',
-      caption: 'Te notificaremos cuando sea tu turno',
+      caption: 'Te llamaremos en la pantalla del local cuando sea tu turno',
       icon: 'mic',
       position: 'top'
     })
@@ -293,9 +282,8 @@ async function addSong() {
     // Mostrar pantalla de confirmación
     showConfirmation.value = true
     
-    console.log('✅ Canción enviada exitosamente')
   } catch (error: any) {
-    console.error('❌ Error al enviar canción:', error)
+    console.error('Error al enviar canción')
     
     // Mostrar notificación de error
     $q.notify({

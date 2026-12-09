@@ -1,7 +1,6 @@
 import { ref } from 'vue'
 import { useQuasar } from 'quasar'
 import { queueService } from '../services/queueService'
-import { supabaseService } from '../services/supabaseService'
 import { useTenant } from './useTenant'
 import { useUser } from './useUser'
 import type { SongRequest } from '../types/queue'
@@ -36,12 +35,7 @@ export function useQueue() {
       // Mostrar dialog de confirmación
       $q.dialog({
         title: '🎤 ¿Anotarte para cantar?',
-        message: `<div style="text-align: left;">
-          <p><strong>Canción:</strong> ${song.title}</p>
-          <p><strong>Artista:</strong> ${song.artist}</p>
-          <p><strong>Cantante:</strong> ${userName.value}</p>
-        </div>`,
-        html: true,
+        message: `${song.title} — ${song.artist}. Cantante: ${userName.value}`,
         ok: {
           label: 'Sí, anotarme',
           color: 'primary',
@@ -77,12 +71,6 @@ export function useQueue() {
         throw new Error('No hay tenant configurado')
       }
 
-      // Verificar si la fila está abierta para recibir temas
-      const queueOpen = await supabaseService.getTenantQueueOpen(tenantId.value)
-      if (!queueOpen) {
-        throw new Error('La fila está cerrada y no acepta nuevos temas en este momento')
-      }
-
       // Preparar datos de la solicitud
       const songRequest: SongRequest = {
         name: userName.value,
@@ -91,7 +79,6 @@ export function useQueue() {
         youtubeLink: song.youtubeLink || undefined
       }
       
-      console.log('🎵 Enviando solicitud de canción para tenant:', tenantId.value, songRequest)
       
       // Enviar a la API
       await queueService.addSongToQueue(songRequest)
@@ -103,7 +90,7 @@ export function useQueue() {
       $q.notify({
         type: 'positive',
         message: '¡Canción agregada exitosamente!',
-        caption: 'Te notificaremos cuando sea tu turno',
+        caption: 'Te llamaremos en la pantalla del local cuando sea tu turno',
         icon: 'mic',
         position: 'top'
       })
@@ -111,9 +98,8 @@ export function useQueue() {
       // Mostrar confirmación
       showConfirmation.value = true
       
-      console.log('✅ Canción enviada exitosamente')
     } catch (error: any) {
-      console.error('❌ Error al enviar canción:', error)
+      console.error('Error al enviar canción')
 
       const msg = error?.message || 'Inténtalo de nuevo'
       const isQueueClosed = typeof msg === 'string' && msg.toLowerCase().includes('fila está cerrada')

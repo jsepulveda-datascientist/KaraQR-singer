@@ -90,8 +90,6 @@ const stats = ref([
 // Verificar tenant al montar el componente
 onMounted(() => {
   extractTenantFromRoute()
-  console.log('🏠 Home page - Tenant:', tenantId.value)
-  console.log('👤 Usuario:', user.value)
 })
 </script>
 

@@ -18,11 +18,11 @@
 | `/settings` | Nombre artístico y avatar. |
 | `/queue` | Redirección de compatibilidad hacia `/anotarse`. |
 
-Las rutas principales requieren una sesión guardada en `localStorage`. Las rutas de login y callback son públicas.
+El router espera la inicialización de la sesión antes de abrir las rutas principales. Las rutas de login y callback son públicas.
 
 ## Sesión
 
-- **Google:** Supabase Auth realiza OAuth y persiste la sesión.
+- **Google:** Supabase Auth realiza OAuth y determina si la sesión sigue activa. Singer usa el perfil guardado en el navegador para recuperar el nombre artístico y el avatar.
 - **Invitado:** se crea una identidad local con prefijo `guest_`; no se registra en Supabase Auth.
 - El nombre artístico y avatar pueden personalizarse sin modificar los datos del proveedor.
 

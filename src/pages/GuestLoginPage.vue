@@ -222,7 +222,7 @@ async function handleLogin() {
     const avatarToUse = loginForm.avatar || defaultAvatar
     
     // Autenticar usuario (ahora incluye conexión automática a reacciones)
-    await authenticate(loginForm.name.trim(), avatarToUse, tenantId.value)
+    authenticate(loginForm.name.trim(), avatarToUse)
     
     // Redirigir al home después del login exitoso
     navigateWithTenant('/')

@@ -17,9 +17,13 @@ Singer toma los valores de `.env.development`, `.env.staging` o `.env.production
 
 ## Verificación
 
-`npm test` muestra un mensaje y termina sin ejecutar una suite. Compila y prueba manualmente con un tenant de prueba.
+Ejecuta `npm test` con Node 22 para probar las redirecciones con tenant, el servicio compartido de cola y las respuestas de Realtime. La suite simula Supabase. Completa la evaluación con estas pruebas manuales en un tenant de prueba.
 
 1. Abre `/login?tenant=<id>` y verifica el acceso como invitado y con Google.
 2. Solicita una canción y comprueba que llegue a la cola del local correspondiente.
-3. Comprueba **Anotarse** y **Favoritos** con la fila cerrada. Actualmente el flujo de favoritos consulta `queue_open` y el formulario directo carece de esa comprobación.
+3. Comprueba **Anotarse** y **Favoritos** con la fila cerrada. Ambos usan el servicio que consulta `queue_open` antes de enviar.
 4. Envía una reacción y confirma que aparezca en la pantalla del local. Repite después de interrumpir y recuperar la conexión.
+
+## Contrato de datos
+
+El [tipo Database](../../src/types/database.ts) refleja las columnas, la nulabilidad y los valores por defecto informados por el esquema desplegado para `queue`, `tenants` y `favorite_songs`. `queue.id` se representa como cadena UUID y `tenants.queue_open` como booleano obligatorio. Los valores del enum `queue_status` se toman de la migración inicial.
