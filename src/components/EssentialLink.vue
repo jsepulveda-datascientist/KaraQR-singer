@@ -9,7 +9,7 @@
       v-if="icon"
       avatar
     >
-      <q-icon :name="icon" />
+      <q-icon :name="icon" color="primary" aria-hidden="true" />
     </q-item-section>
 
     <q-item-section>

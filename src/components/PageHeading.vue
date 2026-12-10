@@ -1,7 +1,7 @@
 <template>
   <header class="singer-page-heading">
     <h1 class="page-heading-title">
-      <q-icon v-if="headingIcon" :name="headingIcon" class="page-heading-icon" aria-hidden="true" />
+      <q-icon v-if="headingIcon" :name="headingIcon" color="primary" class="page-heading-icon" aria-hidden="true" />
       <span>{{ title }}</span>
     </h1>
     <p v-if="description">{{ description }}</p>
@@ -27,10 +27,5 @@ const headingIcon = computed(() => props.icon ?? getPageIcon(route.name))
 
 .page-heading-icon {
   flex: none;
-  color: var(--q-primary);
-}
-
-.singer-status--success .page-heading-icon {
-  color: inherit;
 }
 </style>
