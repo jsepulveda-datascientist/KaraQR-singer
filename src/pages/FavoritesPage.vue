@@ -1,27 +1,38 @@
 <template>
-  <q-page class="q-pa-md karaqr-page-bg">
-    <div class="row justify-center">
-      <div class="col-12 col-md-10 col-lg-8">
-        <!-- Título -->
-        <div class="text-h4 q-mb-md text-center text-primary">
-          <q-icon name="favorite" class="q-mr-sm" />
-          Mis Temas Favoritos
-        </div>
+  <q-page class="karaqr-page-bg">
+    <main class="singer-page">
+      <PageHeading title="Mis Temas Favoritos" />
 
         <!-- Botón para agregar nuevo tema -->
-        <div class="q-mb-md">
+        <div v-if="canManageFavorites" class="q-mb-md">
           <q-btn
             color="primary"
             icon="add"
             label="Agregar tema favorito"
-            class="full-width"
+            class="full-width singer-btn"
+            unelevated
             @click="showAddDialog = true"
             :disable="loading"
           />
         </div>
 
+        <q-card v-if="!canManageFavorites" flat class="singer-surface favorite-card text-center q-pa-lg">
+          <p class="text-body1 text-grey-8 q-mb-md">
+            Inicia sesión con tu cuenta de Google para guardar y organizar tus canciones
+            favoritas y agregarlas a la fila cuando quieras cantar.
+          </p>
+          <q-btn
+            color="primary"
+            label="Iniciar sesión con Google"
+            class="singer-btn"
+            unelevated
+            :loading="googleLoading"
+            @click="signInWithGoogle"
+          />
+        </q-card>
+
         <!-- Loading -->
-        <div v-if="loading" class="text-center q-pa-xl">
+        <div v-else-if="loading" class="singer-surface text-center q-pa-lg" role="status">
           <q-spinner-dots color="primary" size="50px" />
           <div class="text-body1 text-grey-7 q-mt-md">
             Cargando favoritos...
@@ -29,19 +40,19 @@
         </div>
 
         <!-- Lista de favoritos -->
-        <div v-else-if="favorites.length > 0" class="q-gutter-md">
+        <div v-else-if="favorites.length > 0" class="favorite-list">
           <q-card
             v-for="favorite in favorites"
             :key="favorite.id"
-            class="favorite-card"
+            flat class="singer-surface favorite-card"
           >
-            <q-card-section class="row items-center">
-              <div class="col-auto q-mr-md">
+            <q-card-section class="favorite-card__content">
+              <div>
                 <q-icon name="music_note" size="2em" color="primary" />
               </div>
               
-              <div class="col">
-                <div class="text-h6 text-primary">{{ favorite.song }}</div>
+              <div class="favorite-card__details">
+                <div class="text-subtitle1 text-weight-bold">{{ favorite.song }}</div>
                 <div class="text-subtitle2 text-grey-7">{{ favorite.artist }}</div>
                 <div v-if="favorite.youtubeUrl" class="text-caption q-mt-xs">
                   <q-btn
@@ -50,7 +61,7 @@
                     size="sm"
                     icon="play_arrow"
                     label="Ver en YouTube"
-                    color="red"
+                    color="secondary"
                     type="a"
                     :href="favorite.youtubeUrl"
                     target="_blank"
@@ -58,22 +69,24 @@
                 </div>
               </div>
 
-              <div class="col-auto q-gutter-sm">
+              <div class="favorite-card__actions" role="group" :aria-label="`Acciones para ${favorite.song}`">
                 <q-btn
-                  color="secondary"
+                  color="primary"
                   icon="queue_music"
                   label="Agregar a la fila"
+                  :aria-label="`Agregar a la fila: ${favorite.song}`"
                   @click="addToQueueFromFavorite(favorite)"
                   :loading="addingToQueue === favorite.id"
-                  class="add-to-queue-btn"
+                  class="singer-btn"
+                  unelevated
                 />
-                <div class="row q-gutter-xs">
+                <div class="favorite-card__management">
                   <q-btn
                     flat
                     round
-                    dense
                     icon="edit"
-                    color="primary"
+                    color="secondary"
+                    :aria-label="`Editar: ${favorite.song}`"
                     @click="editFavorite(favorite)"
                   >
                     <q-tooltip>Editar</q-tooltip>
@@ -81,9 +94,9 @@
                   <q-btn
                     flat
                     round
-                    dense
                     icon="delete"
                     color="negative"
+                    :aria-label="`Eliminar: ${favorite.song}`"
                     @click="confirmDelete(favorite)"
                   >
                     <q-tooltip>Eliminar</q-tooltip>
@@ -95,8 +108,8 @@
         </div>
 
         <!-- Estado vacío -->
-        <q-card v-else class="text-center q-pa-xl">
-          <q-icon name="music_off" size="4em" color="grey-5" />
+        <q-card v-else flat class="singer-surface text-center q-pa-lg">
+          <q-icon name="music_off" size="2rem" color="secondary" />
           <div class="text-h6 q-mt-md text-grey-7">
             Aún no tienes temas favoritos
           </div>
@@ -104,12 +117,11 @@
             Agrega tus canciones favoritas para tenerlas siempre a mano
           </div>
         </q-card>
-      </div>
-    </div>
+    </main>
 
     <!-- Dialog para agregar/editar tema -->
-    <q-dialog v-model="showAddDialog" persistent>
-      <q-card style="min-width: 400px">
+    <q-dialog v-if="canManageFavorites" v-model="showAddDialog" persistent>
+      <q-card class="singer-dialog">
         <q-card-section>
           <div class="text-h6">
             {{ editingFavorite ? 'Editar tema favorito' : 'Agregar tema favorito' }}
@@ -124,7 +136,6 @@
               label="Nombre de la canción *"
               hint="Título de la canción"
               :rules="[val => !!val || 'El nombre es requerido']"
-              autofocus
             >
               <template v-slot:prepend>
                 <q-icon name="music_note" />
@@ -155,15 +166,18 @@
               </template>
             </q-input>
 
-            <div class="row q-gutter-sm justify-end">
+            <div class="favorite-editor__actions">
               <q-btn
                 flat
+                class="singer-btn"
                 label="Cancelar"
                 color="grey-7"
                 @click="closeDialog"
               />
               <q-btn
                 type="submit"
+                class="singer-btn"
+                unelevated
                 label="Guardar"
                 color="primary"
                 icon="save"
@@ -176,7 +190,7 @@
     </q-dialog>
 
     <!-- Dialog de confirmación para eliminar -->
-    <q-dialog v-model="showDeleteDialog">
+    <q-dialog v-if="canManageFavorites" v-model="showDeleteDialog">
       <q-card>
         <q-card-section>
           <div class="text-h6">¿Eliminar tema favorito?</div>
@@ -207,14 +221,34 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import PageHeading from '../components/PageHeading.vue'
+import { computed, ref, reactive, onMounted } from 'vue'
 import { useQuasar } from 'quasar'
 import { supabaseService } from '../services/supabaseService'
 import { authService } from '../services/authService'
+import { useUser } from '../composables/useUser'
 import { useQueue } from '../composables/useQueue'
 
 const $q = useQuasar()
 const { addToQueue } = useQueue()
+const { user } = useUser()
+const canManageFavorites = computed(() => user.value.isAuthenticated && user.value.provider === 'google')
+const googleLoading = ref(false)
+
+async function signInWithGoogle() {
+  googleLoading.value = true
+  try {
+    const { success } = await authService.loginWithGoogle()
+    if (success) return
+
+    $q.notify({
+      type: 'negative',
+      message: 'No se pudo iniciar sesión con Google. Inténtalo de nuevo.'
+    })
+  } finally {
+    googleLoading.value = false
+  }
+}
 
 interface Favorite {
   id: string
@@ -450,21 +484,8 @@ function closeDialog() {
 }
 
 async function initializePage() {
-  // Obtener usuario actual
-  const user = await authService.getCurrentUser()
-  if (user && !user.isAuthenticated) {
-    $q.notify({
-      type: 'warning',
-      message: 'Debes autenticarte para ver tus favoritos',
-      position: 'top',
-      timeout: 3000,
-      icon: 'warning'
-    })
-    return
-  }
-  
-  if (user) {
-    currentUserId.value = user.id
+  if (canManageFavorites.value) {
+    currentUserId.value = user.value.id
     await loadFavorites()
   }
 }
@@ -475,22 +496,66 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.favorite-card {
-  backdrop-filter: blur(10px);
-  background: rgba(255, 255, 255, 0.95) !important;
-  border-radius: 12px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
-  transition: all 0.3s ease;
+.favorite-editor__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
 }
 
-.favorite-card:hover {
-  background: rgba(255, 255, 255, 0.98) !important;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 20px rgba(99, 102, 241, 0.12);
+@media (max-width: 360px) {
+  .favorite-editor__actions :deep(.q-btn) {
+    flex: 1 1 8rem;
+  }
 }
 
-.add-to-queue-btn {
-  font-weight: 600;
-  text-transform: none;
+.favorite-list {
+  display: grid;
+  gap: 1rem;
 }
+
+.favorite-card__content {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.favorite-card__details {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.favorite-card__actions,
+.favorite-card__management {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.favorite-card__actions {
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.favorite-card__actions :deep(.q-btn) {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.favorite-card__actions :deep(.q-btn:focus-visible) {
+  outline: 2px solid var(--q-primary);
+  outline-offset: 3px;
+}
+
+@media (max-width: 380px) {
+  .favorite-card__content {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .favorite-card__actions {
+    grid-column: 1 / -1;
+  }
+}
+
 </style>

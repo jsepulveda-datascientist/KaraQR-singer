@@ -2,17 +2,18 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
+import { useQuasar } from 'quasar'
+import { useRoute } from 'vue-router'
 import { useTenant } from '../composables/useTenant'
-import { useUser } from '../composables/useUser'
+import { refreshGuestSession, USER_STORAGE_KEY, useUser } from '../composables/useUser'
 import { reactionsService } from '../services/reactionsService'
 import EssentialLink from '../components/EssentialLink.vue'
-import type { EssentialLinkProps } from '../types/components'
+import { singerNavigation, settingsNavigation } from '../config/navigation'
 
-const router = useRouter()
 const route = useRoute()
+const $q = useQuasar()
 const { tenantId, navigateWithTenant } = useTenant()
-const { user, logout: userLogout, loadUserFromStorage } = useUser()
+const { user, logout: userLogout, isAuthenticated } = useUser()
 
 // Detectar si estamos en la página de login
 const isLoginPage = computed(() => route.name === 'login')
@@ -25,43 +26,9 @@ const checkConnectionStatus = () => {
   isConnected.value = reactionsService.isChannelConnected()
 }
 
-// Intervalo para verificar conexión
-let connectionCheckInterval: any = null
-// Intervalo para verificar sesión
-let sessionCheckInterval: any = null
+let connectionCheckInterval: ReturnType<typeof setInterval> | undefined
 
-const essentialLinks: EssentialLinkProps[] = [
-  {
-    title: 'Inicio',
-    caption: 'Página principal',
-    icon: 'home',
-    link: '/'
-  },
-  {
-    title: 'Anotarse para cantar',
-    caption: 'Únete a la cola de canciones',
-    icon: 'mic',
-    link: '/anotarse'
-  },
-  {
-    title: 'Reacciones',
-    caption: 'Reacciona a las presentaciones',
-    icon: 'favorite',
-    link: '/reacciones'
-  },
-  {
-    title: 'Mis Favoritos',
-    caption: 'Gestiona tus temas favoritos',
-    icon: 'star',
-    link: '/favoritos'
-  },
-  {
-    title: 'Cupones y Descuentos',
-    caption: 'Ofertas exclusivas',
-    icon: 'local_offer',
-    link: '/cupones'
-  }
-]
+const essentialLinks = Object.values(singerNavigation)
 
 const leftDrawerOpen = ref(false)
 
@@ -71,17 +38,9 @@ function toggleLeftDrawer() {
 
 async function logout() {
   try {
-    console.log('🔐 Iniciando logout desde MainLayout')
-    // Usar el logout del composable que maneja la desconexión automática
     await userLogout()
-    
-    // Redirigir al login manteniendo el tenant
-    navigateWithTenant('/login')
-    console.log('✅ Logout completado y redirigido')
-  } catch (error) {
-    console.error('❌ Error durante logout:', error)
-    // Forzar navegación aunque haya error
-    navigateWithTenant('/login')
+  } catch {
+    $q.notify({ type: 'negative', message: 'No se pudo cerrar sesión. Inténtalo de nuevo.' })
   }
 }
 
@@ -89,122 +48,33 @@ function redirectToHome() {
   navigateWithTenant('/')
 }
 
-/**
- * Verificar y reforzar el estado de la sesión
- */
-function checkSessionStatus() {
-  try {
-    // Forzar recarga desde localStorage
-    loadUserFromStorage()
-    console.log('🔄 Estado de sesión verificado:', {
-      isAuthenticated: user.value.isAuthenticated,
-      name: user.value.name,
-      route: route.path
-    })
-  } catch (error) {
-    console.error('❌ Error al verificar estado de sesión:', error)
+function handleStorage(event: StorageEvent) {
+  if (event.storageArea === localStorage && (event.key === USER_STORAGE_KEY || event.key === null)) {
+    refreshGuestSession()
   }
 }
 
-/**
- * Manejar eventos de autenticación personalizados
- */
-function handleAuthenticationEvents() {
-  // Escuchar evento de autenticación exitosa
-  window.addEventListener('userAuthenticated', (event: any) => {
-    console.log('✅ Usuario autenticado (evento):', event.detail)
-    // El composable ya maneja el estado, solo logueamos
-  })
-  
-  // Escuchar evento de logout
-  window.addEventListener('userLogout', () => {
-    console.log('👋 Usuario deslogueado (evento)')
-    // El composable ya maneja el estado, solo logueamos
-  })
-  
-  // Escuchar evento de actualización de usuario
-  window.addEventListener('userUpdated', (event: any) => {
-    console.log('🔄 Usuario actualizado (evento):', event.detail)
-    // El composable ya maneja el estado, solo logueamos
-  })
-}
-
-/**
- * Limpiar listeners de eventos
- */
-function removeAuthenticationEventListeners() {
-  window.removeEventListener('userAuthenticated', handleAuthenticationEvents)
-  window.removeEventListener('userLogout', handleAuthenticationEvents)
-  window.removeEventListener('userUpdated', handleAuthenticationEvents)
-}
-
-// Watch para detectar cambios en el estado del usuario y loguear
-watch(
-  () => user.value,
-  (newUser, oldUser) => {
-    if (newUser.isAuthenticated !== oldUser?.isAuthenticated) {
-      console.log('🔐 Estado de autenticación cambió:', {
-        from: oldUser?.isAuthenticated,
-        to: newUser.isAuthenticated,
-        user: newUser.name,
-        route: route.path
-      })
-    }
-  },
-  { deep: true }
-)
-
-// Cargar usuario al montar el componente
-onMounted(() => {
-  console.log('🚀 MainLayout montado, inicializando sistemas...')
-  
-  // Cargar estado inicial del usuario
-  loadUserFromStorage()
-  console.log('👤 Estado inicial del usuario:', {
-    isAuthenticated: user.value.isAuthenticated,
-    name: user.value.name
-  })
-  
-  // Configurar eventos de autenticación
-  handleAuthenticationEvents()
-  
-  // Escuchar cambios en localStorage (para sincronizar entre pestañas)
-  window.addEventListener('storage', (e) => {
-    if (e.key === 'karaqr-user') {
-      console.log('🔄 localStorage cambió, recargando usuario...')
-      loadUserFromStorage()
-    }
-  })
-  
-  // Iniciar monitoreo de conexión
-  checkConnectionStatus()
-  connectionCheckInterval = setInterval(checkConnectionStatus, 2000)
-  
-  // Iniciar verificación periódica de sesión (cada 10 segundos)
-  sessionCheckInterval = setInterval(checkSessionStatus, 10000)
-  
-  console.log('✅ Todos los sistemas iniciados')
+watch(isAuthenticated, authenticated => {
+  if (!authenticated) navigateWithTenant('/login')
 })
 
-// Limpiar listeners al desmontar
+watch([tenantId, isAuthenticated], ([tenant, authenticated]) => {
+  if (tenant && authenticated) {
+    void reactionsService.connect(tenant).catch(() => {
+      isConnected.value = false
+    })
+  }
+}, { immediate: true })
+
+onMounted(() => {
+  window.addEventListener('storage', handleStorage)
+  checkConnectionStatus()
+  connectionCheckInterval = setInterval(checkConnectionStatus, 2000)
+})
+
 onUnmounted(() => {
-  console.log('🔄 Limpiando MainLayout...')
-  
-  // Remover listeners de eventos personalizados
-  removeAuthenticationEventListeners()
-  
-  // Remover listener de storage
-  window.removeEventListener('storage', loadUserFromStorage)
-  
-  // Limpiar intervalos
-  if (connectionCheckInterval) {
-    clearInterval(connectionCheckInterval)
-  }
-  if (sessionCheckInterval) {
-    clearInterval(sessionCheckInterval)
-  }
-  
-  console.log('✅ MainLayout limpiado')
+  window.removeEventListener('storage', handleStorage)
+  clearInterval(connectionCheckInterval)
 })
 </script>
 

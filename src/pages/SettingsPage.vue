@@ -1,15 +1,10 @@
 <template>
-  <q-page class="q-pa-md karaqr-page-bg">
-    <div class="row justify-center">
-      <div class="col-12 col-md-8 col-lg-6">
-        <!-- Título -->
-        <div class="text-h4 q-mb-md text-center text-primary">
-          <q-icon name="settings" class="q-mr-sm" />
-          Configuración
-        </div>
+  <q-page>
+    <div class="singer-page singer-page--compact">
+      <PageHeading title="Configuración" />
 
         <!-- Información del perfil -->
-        <q-card class="q-mb-md settings-card">
+        <q-card class="q-mb-md singer-surface" flat>
           <q-card-section>
             <div class="row items-center justify-between q-mb-md">
               <div class="text-h6">
@@ -75,13 +70,13 @@
           size="lg"
           label="Volver"
           icon="arrow_back"
-          class="btn-animated secondary-cta full-width"
+          class="singer-btn full-width" outline
           @click="goToHome"
         />
 
         <!-- Modal: Editar perfil de cantante -->
         <q-dialog v-model="showEditDialog" persistent>
-          <q-card style="width: 100%; max-width: 520px;">
+          <q-card class="singer-dialog">
             <q-card-section class="row items-center justify-between">
               <div class="text-h6">Editar perfil</div>
               <q-btn flat round icon="close" @click="closeEditDialog" />
@@ -115,7 +110,7 @@
                       v-for="(avatar, index) in avatarOptions"
                       :key="index"
                       size="50px"
-                      class="cursor-pointer avatar-option"
+                      class="cursor-pointer singer-avatar-option"
                       :class="{ 'selected': editForm.avatar === avatar }"
                       @click="editForm.avatar = avatar"
                     >
@@ -149,12 +144,12 @@
             </q-card-section>
           </q-card>
         </q-dialog>
-      </div>
     </div>
   </q-page>
 </template>
 
 <script setup lang="ts">
+import PageHeading from '../components/PageHeading.vue'
 import { ref, reactive, onMounted } from 'vue'
 import { useQuasar } from 'quasar'
 import { useUser } from '../composables/useUser'
@@ -250,32 +245,3 @@ onMounted(() => {
   loadUserData()
 })
 </script>
-
-<style scoped>
-.settings-card {
-  backdrop-filter: blur(10px);
-  background: rgba(255, 255, 255, 0.95) !important;
-  border-radius: 16px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
-  transition: all 0.3s ease;
-}
-
-.settings-card:hover {
-  background: rgba(255, 255, 255, 0.98) !important;
-  box-shadow: 0 8px 24px rgba(99, 102, 241, 0.12);
-}
-
-.avatar-option {
-  transition: all 0.3s ease;
-  border: 3px solid transparent;
-}
-
-.avatar-option:hover {
-  transform: scale(1.1);
-}
-
-.avatar-option.selected {
-  border-color: var(--q-primary);
-  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.3);
-}
-</style>

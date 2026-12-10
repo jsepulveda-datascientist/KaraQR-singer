@@ -1,10 +1,10 @@
 <template>
-  <div class="q-pa-md text-center">
+  <div class="singer-surface q-pa-lg text-center">
     <div class="q-mb-lg">
-      <q-icon name="qr_code_scanner" size="120px" color="primary" />
+      <q-icon name="qr_code_scanner" size="48px" color="primary" />
     </div>
     
-    <h4 class="q-mt-lg q-mb-md">¡Escanea el QR del Local!</h4>
+    <header class="singer-page-heading"><h1>Escanea el QR del local</h1></header>
     
     <p class="text-body1 q-mb-lg">
       Para usar KaraQR Singer necesitas escanear el código QR 

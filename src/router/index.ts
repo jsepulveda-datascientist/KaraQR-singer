@@ -1,5 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
+import { initializeUserSession, useUser } from '../composables/useUser'
+import { sessionRedirect } from './sessionRedirect'
+
 const routes = [
   // Rutas públicas SIN layout (login, guest-login, auth-callback)
   {
@@ -45,33 +48,10 @@ const router = createRouter({
 })
 
 // Guard para verificar autenticación
-router.beforeEach((to, from, next) => {
-  // Verificar si hay un usuario autenticado
-  const savedUser = localStorage.getItem('karaqr-user')
-  const isAuthenticated = !!savedUser
-  
-  // Rutas públicas que no requieren autenticación
-  const publicRoutes = ['login', 'guest-login', 'auth-callback']
-  
-  // Si no está autenticado y no va a una ruta pública, redirigir al login
-  if (!isAuthenticated && !publicRoutes.includes(to.name as string)) {
-    // Mantener la URL original con tenant para después del login
-    const tenantQuery = to.query.t || to.params.tenant
-    const loginUrl = tenantQuery ? `/login?t=${tenantQuery}` : '/login'
-    next(loginUrl)
-    return
-  }
-  
-  // Si está autenticado y va al login o guest-login (pero NO auth-callback), redirigir al home
-  if (isAuthenticated && ['login', 'guest-login'].includes(to.name as string)) {
-    const tenantQuery = to.query.t
-    const homeUrl = tenantQuery ? `/?t=${tenantQuery}` : '/'
-    next(homeUrl)
-    return
-  }
-  
-  // Continuar normalmente
-  next()
+router.beforeEach(async to => {
+  await initializeUserSession()
+  const { isAuthenticated } = useUser()
+  return sessionRedirect(to.name, to.query, isAuthenticated.value)
 })
 
 export default router
